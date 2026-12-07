@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -33,6 +32,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.derekwinters.coldfront.ui.ColdfrontTheme
 import com.derekwinters.stretch.trends.DayScore
 import com.derekwinters.stretch.trends.DayStatus
 import com.derekwinters.stretch.trends.IntradayStep
@@ -62,8 +62,8 @@ fun dayStatusText(day: DayScore): String = when (day.status) {
 @Composable
 private fun PercentAxis(height: Dp) {
     Box(Modifier.width(AxisWidth).height(height).clearAndSetSemantics { }) {
-        val style = MaterialTheme.typography.labelSmall
-        val color = MaterialTheme.colorScheme.onSurfaceVariant
+        val style = ColdfrontTheme.typography.meta
+        val color = ColdfrontTheme.colors.dim
         Text("100%", style = style, color = color, modifier = Modifier.align(Alignment.TopStart))
         Text("50%", style = style, color = color, modifier = Modifier.align(Alignment.CenterStart))
         Text("0%", style = style, color = color, modifier = Modifier.align(Alignment.BottomStart))
@@ -83,11 +83,13 @@ fun DailyScoreChart(
     onDayClick: (LocalDate) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val primary = MaterialTheme.colorScheme.primary
-    val partial = MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)
-    val gapColor = MaterialTheme.colorScheme.outline
-    val gridColor = MaterialTheme.colorScheme.outlineVariant
-    val todayColor = MaterialTheme.colorScheme.tertiary
+    // HOME-013: the theme's roles; gaps in dim, the grid in line, today's mark in recovery.
+    val colors = ColdfrontTheme.colors
+    val primary = colors.accent
+    val partial = colors.accent.copy(alpha = 0.5f)
+    val gapColor = colors.dim
+    val gridColor = colors.line
+    val todayColor = colors.recovery
     val longDate = DateTimeFormatter.ofPattern("EEEE, MMMM d", Locale.getDefault())
 
     Column(modifier) {
@@ -167,8 +169,8 @@ fun DailyScoreChart(
                     Text(
                         day.date.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.getDefault()),
                         modifier = Modifier.weight(1f),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = ColdfrontTheme.typography.meta,
+                        color = ColdfrontTheme.colors.dim,
                         textAlign = TextAlign.Center,
                         maxLines = 1,
                     )
@@ -180,8 +182,8 @@ fun DailyScoreChart(
                             Text(
                                 day.date.dayOfMonth.toString(),
                                 modifier = Modifier.offset(x = cell * (index - 1)).width(cell * 3),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                style = ColdfrontTheme.typography.meta,
+                                color = ColdfrontTheme.colors.dim,
                                 textAlign = TextAlign.Center,
                                 maxLines = 1,
                             )
@@ -205,9 +207,9 @@ fun IntradayChart(
     description: String,
     modifier: Modifier = Modifier,
 ) {
-    val lineColor = MaterialTheme.colorScheme.primary
-    val dotColor = MaterialTheme.colorScheme.primary
-    val gridColor = MaterialTheme.colorScheme.outlineVariant
+    val lineColor = ColdfrontTheme.colors.accent
+    val dotColor = ColdfrontTheme.colors.accent
+    val gridColor = ColdfrontTheme.colors.line
     Column(modifier.clearAndSetSemantics { contentDescription = description }) {
         Row {
             PercentAxis(ChartHeight)
@@ -246,7 +248,7 @@ fun IntradayChart(
             Spacer(Modifier.width(AxisWidth))
             Row(Modifier.weight(1f), horizontalArrangement = Arrangement.SpaceBetween) {
                 listOf("0:00", "6:00", "12:00", "18:00", "24:00").forEach {
-                    Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(it, style = ColdfrontTheme.typography.meta, color = ColdfrontTheme.colors.dim)
                 }
             }
         }

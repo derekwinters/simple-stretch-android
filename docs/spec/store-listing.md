@@ -49,7 +49,8 @@ There is no shot of the skipped-days screen.
   - the locale is en-US (Robolectric qualifier and the JVM default), with the 12-hour clock;
   - the device is Robolectric's `w411dp-h891dp-xxhdpi` (density 3) on a pinned SDK, with native
     graphics;
-  - the colour schemes are the app's fixed light and dark schemes, dynamic colour off;
+  - the theme is the app's own, `ColdfrontTheme` with the default Blue accent (HOME-013), light or dark
+    as the shot says, which has no dynamic colour;
   - animations are off: each screen is composed straight into its final state, the animator
     duration scale is 0, and the capture waits until composition is idle;
   - the data comes from one `ShowcaseFixture` that builds each screen's state directly: the
@@ -186,7 +187,7 @@ frame's bottom centre (the middle of its bottom edge, before rotating).
   and fails if either cannot be loaded.
 - **STORE-GRAPHIC-007** The two screens are the app's real composables, rendered the way their
   shots are: the same stateless content composables with the same `ShowcaseFixture` state as
-  STORE-SHOT-001 and STORE-SHOT-002, in the shot's fixed theme with dynamic colour off, and with
+  STORE-SHOT-001 and STORE-SHOT-002, in the shot's light or dark theme (HOME-013), and with
   every frozen input of STORE-SHOT-006 (clock, zone, locale, 12-hour clock, device, density,
   no animations). They change whenever those screens or the fixture change.
 
@@ -354,10 +355,10 @@ rewrites or records listing text or screenshots.
 
 - [x] One screenshot test per shot, each naming its STORE-SHOT ID (STORE-SHOT-001 to
       STORE-SHOT-005), all on one `ShowcaseFixture` with a fixed clock and zone, en-US,
-      `w411dp-h891dp-xxhdpi`, native graphics, fixed colour schemes (STORE-SHOT-006).
+      `w411dp-h891dp-xxhdpi`, native graphics, the app's light or dark theme (STORE-SHOT-006).
 - [x] Screens that take a ViewModel are rendered through behaviour-neutral stateless content
-      composables (STORE-SHOT-006 invariant); `StretchTheme` takes the dark flag and dynamic
-      colour as parameters, defaulting to the system's.
+      composables (STORE-SHOT-006 invariant); `ColdfrontTheme` takes the dark flag as a
+      parameter, defaulting to the system's.
 - [x] Roborazzi's output directory is the fastlane `phoneScreenshots` folder, so verify compares
       against the committed images (STORE-SHOT-007).
 - [x] Captions are parsed from `docs/store/captions.md`; a test checks it holds exactly the five

@@ -1,47 +1,28 @@
 package com.derekwinters.stretch.ui.goals
 
 import android.app.Application
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.derekwinters.coldfront.ui.AppText
+import com.derekwinters.coldfront.ui.ColdfrontTheme
+import com.derekwinters.coldfront.ui.CountStepper
+import com.derekwinters.coldfront.ui.HorizontalDivider
+import com.derekwinters.coldfront.ui.ListLayout
+import com.derekwinters.coldfront.ui.StockListItem
+import com.derekwinters.coldfront.ui.TextButton
+import com.derekwinters.coldfront.ui.TextRole
 import com.derekwinters.stretch.StretchApp
 import com.derekwinters.stretch.data.Stretch
 import com.derekwinters.stretch.goals.GoalMath
@@ -115,7 +96,6 @@ class GoalsViewModel(application: Application) : AndroidViewModel(application) {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun GoalsScreen(
     viewModel: GoalsViewModel = viewModel(),
@@ -144,115 +124,60 @@ fun GoalsScreen(
 /**
  * GOAL-002: the goals screen drawn from its state alone. [GoalsScreen] feeds it from
  * [GoalsViewModel]; the store screenshots feed it directly (STORE-SHOT-003). It is the Goals tab
- * (HOME-004), so it has no back arrow.
+ * (HOME-004), so it has no back arrow. HOME-013: coldfront-ui's list layout, rows, dividers,
+ * stepper and text button.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun GoalsContent(
     state: GoalsState,
     onTap: (stretchId: Long, tap: StepperTap) -> Unit,
     onNewStretch: () -> Unit,
 ) {
-    Scaffold(
-        topBar = {
-            TopAppBar(title = { Text("Daily goals") })
-        },
-    ) { padding ->
-        LazyColumn(
-            modifier = Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(bottom = 24.dp),
-        ) {
+    val spacing = ColdfrontTheme.spacing
+    ListLayout(title = "Daily goals") {
+        item {
+            AppText(
+                "Set how many times a day you want to do each stretch. Once every goal is " +
+                    "met for the day, reminders stay quiet until tomorrow.",
+                role = TextRole.Meta,
+                modifier = Modifier.padding(horizontal = spacing.lg, vertical = spacing.md),
+            )
+        }
+        items(state.rows, key = { it.stretchId }) { row ->
+            StockListItem(
+                headline = row.stretchName,
+                // GOAL-002: the ✓ once met, in the text, since a row's supporting line is text.
+                supportingText = if (row.hasGoal) progressText(row) else null,
+                trailingContent = {
+                    // GOAL-002 invariant: the reported count is mapped back to the one tap it
+                    // came from; the ViewModel plans that tap from the stored count.
+                    CountStepper(
+                        count = row.count,
+                        onCountChange = { reported ->
+                            GoalStepper.tapFor(row.count, reported)?.let { tap -> onTap(row.stretchId, tap) }
+                        },
+                        decrementDescription = "Fewer ${row.stretchName}",
+                        incrementDescription = "More ${row.stretchName}",
+                        range = 0..GoalStepper.MAX,
+                    )
+                },
+            )
+            HorizontalDivider()
+        }
+        if (state.loaded) {
             item {
-                Text(
-                    "Set how many times a day you want to do each stretch. Once every goal is " +
-                        "met for the day, reminders stay quiet until tomorrow.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(16.dp),
+                // LIB-007: the library's editor; the new stretch then appears above at 0.
+                TextButton(
+                    text = "+ New stretch…",
+                    onClick = onNewStretch,
+                    modifier = Modifier.padding(horizontal = spacing.sm, vertical = spacing.xs),
                 )
             }
-            items(state.rows, key = { it.stretchId }) { row ->
-                ListItem(
-                    headlineContent = { Text(row.stretchName) },
-                    supportingContent = if (row.hasGoal) {
-                        { GoalProgressText(row) }
-                    } else {
-                        null
-                    },
-                    trailingContent = {
-                        GoalStepperControl(
-                            row = row,
-                            onTap = { tap -> onTap(row.stretchId, tap) },
-                        )
-                    },
-                )
-                HorizontalDivider()
-            }
-            if (state.loaded) {
-                item {
-                    // LIB-007: the library's editor; the new stretch then appears above at 0.
-                    TextButton(
-                        onClick = onNewStretch,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                    ) {
-                        Icon(Icons.Filled.Add, contentDescription = null)
-                        Spacer(Modifier.width(4.dp))
-                        Text("New stretch…")
-                    }
-                }
-            }
+            item { Spacer(Modifier.height(spacing.xxl)) }
         }
     }
 }
 
-/** GOAL-002: "n of count today", with a ✓ in `primary` once the goal is met. */
-@Composable
-private fun GoalProgressText(row: GoalRow) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text("${row.done} of ${row.count} today")
-        if (row.met) {
-            Spacer(Modifier.width(4.dp))
-            Icon(
-                Icons.Filled.Check,
-                contentDescription = "Goal met",
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(18.dp),
-            )
-        }
-    }
-}
-
-/**
- * GOAL-002: a compact − N + stepper. Colours are theme roles only (GOAL-002 invariant): with a
- * goal, `primaryContainer` / `onPrimaryContainer` (as the "New schedule" button); at 0,
- * `surfaceContainerHighest` with − disabled.
- */
-@Composable
-private fun GoalStepperControl(row: GoalRow, onTap: (StepperTap) -> Unit) {
-    val scheme = MaterialTheme.colorScheme
-    val container = if (row.hasGoal) scheme.primaryContainer else scheme.surfaceContainerHighest
-    val content = if (row.hasGoal) scheme.onPrimaryContainer else scheme.onSurface
-    val buttonColors = IconButtonDefaults.iconButtonColors(contentColor = content)
-    Surface(shape = CircleShape, color = container, contentColor = content) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(
-                onClick = { onTap(StepperTap.Minus) },
-                enabled = GoalStepper.canDecrease(row.count),
-                colors = buttonColors,
-                modifier = Modifier.semantics { contentDescription = "Fewer ${row.stretchName}" },
-            ) { Text("−", style = MaterialTheme.typography.titleMedium) }
-            Text(
-                "${row.count}",
-                style = MaterialTheme.typography.titleMedium,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.widthIn(min = 24.dp),
-            )
-            IconButton(
-                onClick = { onTap(StepperTap.Plus) },
-                enabled = GoalStepper.canIncrease(row.count),
-                colors = buttonColors,
-                modifier = Modifier.semantics { contentDescription = "More ${row.stretchName}" },
-            ) { Text("+", style = MaterialTheme.typography.titleMedium) }
-        }
-    }
-}
+/** GOAL-002: "n of count today", with a ✓ once the goal is met. */
+private fun progressText(row: GoalRow): String =
+    "${row.done} of ${row.count} today" + if (row.met) " ✓" else ""

@@ -7,7 +7,7 @@ Schedules, Goals, Trends and Settings. The approved
 [mockups](../design/bottom-navigation/bottom-navigation.png) fix which tabs exist, their order
 and labels, what each screen holds and where, and the no-goals and skipped-day states; they do
 not fix icons, colours, type, spacing or the figure drawing, which follow the app's theme
-(`StretchTheme`, including dynamic colour).
+(HOME-013).
 
 ## Home
 
@@ -37,7 +37,7 @@ not fix icons, colours, type, spacing or the figure drawing, which follow the ap
   reminder moves below the divider at its time while Home is shown.
 - **HOME-003** _Retired._ It described the schedule list on the home screen, which moved, with
   its switches and its invariant, to the Schedules tab (HOME-010).
-- **HOME-004** A bottom navigation bar (Material 3 `NavigationBar`) is shown on each of the
+- **HOME-004** A bottom navigation bar (coldfront-ui's `NavigationBarLayout`, HOME-013) is shown on each of the
   five top-level screens, with five items in this order: **Home**, **Schedules**, **Goals**,
   **Trends**, **Settings**. Every item has an icon and its text label, always shown; the
   selected item is highlighted. Each top-level screen is one tap from every other. Screens
@@ -49,7 +49,7 @@ not fix icons, colours, type, spacing or the figure drawing, which follow the ap
   Switching tabs keeps each tab's own state (such as its scroll position) and never stacks one
   tab on another.
 
-  The top bar has no icon actions and no overflow menu. Home's top bar title is the app's
+  The screen header has no icon actions and no overflow menu. Home's header title is the app's
   name, "Simple Stretch", read from `app_name` (STORE-LIST-008); each other top-level screen's
   title is its own name ("Schedules", "Daily goals", "Trends", "Settings"), with no back arrow.
 
@@ -66,18 +66,19 @@ not fix icons, colours, type, spacing or the figure drawing, which follow the ap
   count "*done*/*total*" (or a check mark once every goal is met), exactly as the widget draws
   them. With no goals the ring is the widget's dotted empty track with the dimmed figure, and a
   **"Set a goal"** button beside "Stretch now" opens the Goals tab. The ring is drawn in the
-  app's theme colours (primary for the arcs, onSurface for the text and check mark), except the
+  app's theme colours (`accent` for the arcs, `fg` for the text and check mark, `bg` under them;
+  HOME-013), except the
   centre figure and its mat, which are always the launcher icon's colours
   (`ic_launcher_foreground.xml`): the figure (body and head) `#1361A7`, and when dimmed
-  `#1361A7` at 40%; the mat `#818589` in every state. This holds in light and dark mode, with
-  dynamic colour on or off. Its content description says the count (e.g. "Today's goals: 4 of
+  `#1361A7` at 40%; the mat `#818589` in every state. This holds in light and dark mode. Its
+  content description says the count (e.g. "Today's goals: 4 of
   8 done").
 
   **Invariant — Home's ring and the widget never disagree.** Both are built by the same
   `GoalRing.fromLog` from `GoalMath.goalRows` (WIDGET-009) and drawn by the same renderer; Home
   has no ring maths of its own.
 
-  **Invariant — The ring's centre figure and mat never take a theme or wallpaper colour.** They
+  **Invariant — The ring's centre figure and mat never take a theme colour.** They
   come from one shared definition of the launcher icon's colours, in every theme, mode and
   state.
 - **HOME-007** A "Stretch now" button under the ring opens the stretch session screen
@@ -127,15 +128,21 @@ not fix icons, colours, type, spacing or the figure drawing, which follow the ap
   - **Tab to a full-window screen** (the schedule editor, skipped days, my stretches, a trends
     day, the stretch session, including one opened from a notification or the widget,
     NOTIF-002, NOTIF-003, WIDGET-007, and one full-window screen replacing another): Material
-    **shared axis X**, forward. The tab screen and its bar slide 30 dp to the left and fade out,
-    while the new screen slides in from 30 dp to the right, fading in once the tab screen has
-    gone, and covers the whole window.
+    **shared axis X**, forward. The bar goes at once, as the navigation starts, and the screen
+    area takes the whole window; the tab screen slides 30 dp to the left and fades out, while
+    the new screen slides in from 30 dp to the right, fading in once the tab screen has gone, and
+    covers the whole window.
   - **Back from a full-window screen** (Back, its back arrow, Save or Done, or the widget opening
-    Home): the same motion in reverse. The full-window screen slides right and fades out, and
-    the tab screen comes back from the left with its bar. A predictive back gesture drives the
-    screens' motion where the system supports it: the screens follow the gesture, and the bar
-    starts returning when the gesture completes and finishes with its tab screen (the known
-    exception below).
+    Home): the same motion in reverse. The bar is back at once, as the navigation starts, and
+    the screen area ends at it again; the full-window screen slides right and fades out, and the
+    tab screen comes back from the left. A predictive back gesture drives the screens' motion
+    where the system supports it: the screens follow the gesture, and the bar appears when the
+    gesture completes (the known exception below).
+
+  The bar itself never slides or fades: coldfront-ui's `NavigationBarLayout` shows and hides it
+  at once (issue #111). Until the library can animate it, the bar's own slide with its tab
+  screen, which this requirement asked for before, is given up; the screens' motion is
+  unchanged.
 
   Routes, tab state saving and the HOME-004 Back rules do not change. The motion is chosen from
   the kinds of the two screens (tab or full-window) and the direction, by one shared
@@ -145,13 +152,45 @@ not fix icons, colours, type, spacing or the figure drawing, which follow the ap
   ever shown part-transparent at the same time.** Every destination sets its own enter, exit,
   pop-enter and pop-exit motion.
 
-  **Invariant — The bar never moves during a tab switch, and never disappears on its own:** it
-  leaves and returns only with its tab screen, and the area the screens are drawn in does not
-  change height when it does.
+  **Invariant — The bar never moves during a tab switch, and is shown exactly while the current
+  destination is a tab:** it is drawn once, around the navigation host, never by a screen, and it
+  appears and disappears at once with the current destination, never part-way and never with a
+  motion of its own.
 
   _Known exception, tracked as a follow-up in #108:_ while a predictive back gesture is held, the
-  tab screen shows without its bar; the bar starts returning only when the gesture completes,
-  and finishes with its tab screen.
+  tab screen shows without its bar; the bar appears only when the gesture completes.
+
+## Theme
+
+- **HOME-013** The app is drawn in coldfront-ui, the shared design system every app uses
+  (`com.derekwinters.coldfront:coldfront-ui`, pinned to an exact version): its theme,
+  `ColdfrontTheme` with the library's default **Blue** accent (`ColdfrontAccent.Blue`, `#1361A7`
+  light and `#5B9FE0` dark, the launcher icon's blue; the owner's choice over Teal, and named
+  explicitly so a change of the library's default cannot recolour the app), light or dark as the
+  system is set, and its components wherever it has one for what a screen shows: the bottom bar
+  (`NavigationBarLayout`), the list screens' layout (`ListLayout`, with its screen header), list
+  rows, dividers, buttons, icon buttons, toggles, checkboxes, choice chips, the goals stepper,
+  cards, progress bars, text and number fields, dialogs and the date and time pickers. Colours are read from the theme's roles
+  (`ColdfrontTheme.colors`) and text is drawn in its text roles (`AppText`). There is no dynamic
+  (wallpaper) colour: the app looks the same on every device, as in its store screenshots.
+
+  What the library has no component or role for stays a Material 3 widget inside
+  `ColdfrontTheme` until it has one: the schedule editor's header (it holds two actions, Delete
+  and Save, and the library's screen header holds one); the extended "New schedule" and "Skip a
+  day" buttons, in the accent as the library's FAB is; Home's warning banners (HOME-005); Home's Today rows (HOME-002), which lead with
+  their time and are greyed when past; the day detail screen's completion rows; the goal ring
+  (HOME-006) and the Trends charts, which are the app's own drawing. The session's highlighted
+  rows (SESS-002) keep a fill of their own, `accent` at 12% opacity, since no role carries a
+  highlight.
+
+  Where the theme has no role for a colour the app used, these roles stand in: greyed text and
+  the Trends chart's gaps are `dim`, chart grid lines `line`, and today's mark on the Trends chart
+  `recovery`.
+
+  **Invariant — No screen reads a colour the theme does not give it.** Nothing under `ui/` calls
+  `MaterialTheme.colorScheme` except Home's warning banner, whose `errorContainer` fill has no role
+  yet, and there are no `Color(…)` literals for theme colours; the widget, which draws outside the
+  app, keeps its own palette (WIDGET-008).
 
 ## Build checklist
 
@@ -181,16 +220,21 @@ not fix icons, colours, type, spacing or the figure drawing, which follow the ap
       Robolectric test with the clock paused checks that a tab switch is over well inside the
       library's 700 ms and that a full-window screen slides in from the right and back out to it
       (HOME-012 first invariant).
-- [x] The bar is drawn once, outside the navigation host; tab screens reserve its space
-      themselves, so the host never changes height. A Robolectric test with the clock paused
-      checks that the bar holds still through a tab switch and slides with its tab screen when a
-      full-window screen opens or closes, including one opened from outside the UI (HOME-012
-      second invariant).
-- [x] The Home top bar's title is `stringResource(R.string.app_name)`, never a literal; a
+- [x] The bar is drawn once, by `NavigationBarLayout` around the navigation host. A Robolectric
+      test with the clock paused checks that the bar holds still through a tab switch, is gone
+      from the first frame of opening a full-window screen (including one opened from outside the
+      UI) and back from the first frame of Back, while the screens still slide (HOME-012 second
+      invariant).
+- [x] The app depends on coldfront-ui at an exact version; `MainActivity` wraps the app in
+      `ColdfrontTheme(accent = ColdfrontAccent.Blue)`; the app has no theme of its own and no dynamic
+      colour (HOME-013).
+- [x] A unit test reads every source file under `ui/` and finds no `MaterialTheme.colorScheme`
+      outside Home's warning banner and no `MaterialTheme.typography` (HOME-013 invariant).
+- [x] The Home header's title is `stringResource(R.string.app_name)`, never a literal; a
       Robolectric test renders Home and finds the `app_name` text (HOME-004, STORE-LIST-008
       invariant).
 - [x] The ring is `GoalRing.fromLog` drawn by `GoalRingRenderer` into the Compose canvas with
-      the theme's colours, and the figure, dimmed figure and mat in the launcher icon's colours
+      the theme's colours (`accent`, `fg`, `bg`; HOME-013), and the figure, dimmed figure and mat in the launcher icon's colours
       from the shared definition (unit tested, HOME-006 invariant); its done/total and empty
       state are unit tested (HOME-006 invariant).
 - [x] Goal progress re-queries when the date changes (the clock tick drives the day bounds)

@@ -24,6 +24,8 @@ on:
 permissions:
   contents: write
   pull-requests: write
+  # coldfront-ui, from GitHub Packages (issue #111).
+  packages: read
 
 # One recording at a time per pull request. The label name is part of the group because the
 # group is joined before the job's `if:` is evaluated: without it, applying any other label to the
@@ -71,6 +73,9 @@ jobs:
         uses: gradle/actions/setup-gradle@3f131e8634966bd73d06cc69884922b02e6faf92 # v6.2.0
 
       - name: Record the store images
+        env:
+          # coldfront-ui comes from GitHub Packages, which needs a token even to read (issue #111).
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: ./gradlew recordRoborazziDebug --stacktrace
 
       # Only the store images are committed (the phoneScreenshots folder, icon.png and

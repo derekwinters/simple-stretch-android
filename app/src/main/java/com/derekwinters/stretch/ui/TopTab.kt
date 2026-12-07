@@ -5,14 +5,8 @@ import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material3.Icon
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.testTag
+import com.derekwinters.coldfront.ui.NavigationBarItem
 import com.derekwinters.stretch.ui.icons.TabIcons
 
 /**
@@ -32,26 +26,10 @@ enum class TopTab(val route: String, val label: String, val icon: ImageVector, v
         /** The tab whose screen [route] is, or null for a screen opened above a tab (no bar). */
         fun forRoute(route: String?): TopTab? = entries.firstOrNull { it.route == route }
 
-        /** Identifies an item of the bar in tests. */
-        fun testTag(tab: TopTab): String = "tab-${tab.route}"
-    }
-}
-
-/** HOME-004: the bottom bar, with [selected] highlighted. */
-@Composable
-fun StretchBottomBar(selected: TopTab, onSelect: (TopTab) -> Unit) {
-    NavigationBar {
-        TopTab.entries.forEach { tab ->
-            val isSelected = tab == selected
-            NavigationBarItem(
-                selected = isSelected,
-                onClick = { onSelect(tab) },
-                icon = { Icon(if (isSelected) tab.selectedIcon else tab.icon, contentDescription = null) },
-                // HOME-004 invariant: the label is shown on every item, selected or not.
-                label = { Text(tab.label) },
-                alwaysShowLabel = true,
-                modifier = Modifier.testTag(TopTab.testTag(tab)),
-            )
-        }
+        /**
+         * HOME-004 / HOME-013: the bar's items for coldfront-ui's `NavigationBarLayout`, in bar
+         * order, each labelled (the library always shows the labels).
+         */
+        val barItems: List<NavigationBarItem> = entries.map { NavigationBarItem(it.label, it.icon, it.selectedIcon) }
     }
 }

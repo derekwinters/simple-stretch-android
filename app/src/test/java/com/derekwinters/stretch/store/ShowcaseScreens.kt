@@ -8,13 +8,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.test.core.app.ApplicationProvider
+import com.derekwinters.coldfront.ui.ColdfrontAccent
+import com.derekwinters.coldfront.ui.ColdfrontTheme
 import com.derekwinters.stretch.ui.TabScaffold
 import com.derekwinters.stretch.ui.TopTab
 import com.derekwinters.stretch.ui.goals.GoalsContent
 import com.derekwinters.stretch.ui.home.HomeContent
 import com.derekwinters.stretch.ui.schedule.ScheduleEditContent
 import com.derekwinters.stretch.ui.session.SessionContent
-import com.derekwinters.stretch.ui.theme.StretchTheme
 import com.derekwinters.stretch.ui.trends.TrendsContent
 import org.junit.After
 import org.junit.Before
@@ -28,14 +29,14 @@ import java.util.TimeZone
 /**
  * The app screen a store shot shows (STORE-SHOT-001 to STORE-SHOT-005), composed through its
  * stateless content composable with the state [ShowcaseFixture] built (STORE-SHOT-006 invariant),
- * in the shot's fixed theme with dynamic colour off. The store shots and the feature graphic's
+ * in the app's theme (HOME-013), light or dark as the shot says. The store shots and the feature graphic's
  * phones (STORE-GRAPHIC-007) both draw their screens through this, so a phone on the graphic is
  * the same screen as its shot. [context] is the application context, which formats the session
  * heading's time.
  */
 @Composable
 fun ShowcaseShotScreen(shot: StoreShot, context: Context) {
-    StretchTheme(darkTheme = shot.dark, dynamicColor = false) {
+    ColdfrontTheme(accent = ColdfrontAccent.Blue, darkTheme = shot.dark) {
         when (shot) {
             // STORE-SHOT-001: home with the ring, Stretch now, upcoming and greyed past reminders,
             // and the bottom bar (HOME-002, HOME-004, HOME-006, HOME-007). Light.

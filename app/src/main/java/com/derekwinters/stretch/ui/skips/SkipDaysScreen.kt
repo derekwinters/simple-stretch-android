@@ -1,30 +1,16 @@
 package com.derekwinters.stretch.ui.skips
 
 import android.app.Application
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -36,6 +22,16 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.derekwinters.coldfront.ui.AlertDialog
+import com.derekwinters.coldfront.ui.AppText
+import com.derekwinters.coldfront.ui.ColdfrontTheme
+import com.derekwinters.coldfront.ui.DatePicker
+import com.derekwinters.coldfront.ui.HorizontalDivider
+import com.derekwinters.coldfront.ui.ListLayout
+import com.derekwinters.coldfront.ui.ScreenHeaderBack
+import com.derekwinters.coldfront.ui.StatusIconButton
+import com.derekwinters.coldfront.ui.StockListItem
+import com.derekwinters.coldfront.ui.TextRole
 import com.derekwinters.stretch.StretchApp
 import com.derekwinters.stretch.ui.common.Formatting
 import kotlinx.coroutines.flow.SharingStarted
@@ -43,9 +39,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import java.time.Instant
 import java.time.LocalDate
-import java.time.ZoneOffset
 
 class SkipDaysViewModel(application: Application) : AndroidViewModel(application) {
     private val app = application as StretchApp
@@ -71,7 +65,11 @@ class SkipDaysViewModel(application: Application) : AndroidViewModel(application
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+/**
+ * SKIP-002: the skipped days. HOME-013: coldfront-ui's list layout, rows, dividers, icon button
+ * and date picker in its dialog; the extended "Skip a day" button stays Material's, which the
+ * library has no labelled FAB for.
+ */
 @Composable
 fun SkipDaysScreen(
     onBack: () -> Unit,
@@ -80,90 +78,74 @@ fun SkipDaysScreen(
     val dates by viewModel.upcoming.collectAsStateWithLifecycle()
     val today = viewModel.today()
     var picking by remember { mutableStateOf(false) }
+    val spacing = ColdfrontTheme.spacing
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text("Skipped days") },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
-                    }
-                },
-            )
-        },
-        floatingActionButton = {
+    ListLayout(
+        title = "Skipped days",
+        back = ScreenHeaderBack(contentDescription = "Back", onClick = onBack),
+        bottomSlot = {
+            // In the accent, as coldfront-ui's FAB is; Material's own default fill has no role.
             ExtendedFloatingActionButton(
                 onClick = { picking = true },
+                containerColor = ColdfrontTheme.colors.accent,
+                contentColor = ColdfrontTheme.colors.onAccent,
                 icon = { Icon(Icons.Filled.Add, contentDescription = null) },
                 text = { Text("Skip a day") },
             )
         },
-    ) { padding ->
-        LazyColumn(
-            modifier = Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(bottom = 88.dp),
-        ) {
+    ) {
+        item {
+            AppText(
+                "No stretch reminders fire on these days. Past days are cleared automatically.",
+                role = TextRole.Meta,
+                modifier = Modifier.padding(spacing.lg),
+            )
+        }
+        if (dates.isEmpty()) {
             item {
-                Text(
-                    "No stretch reminders fire on these days. Past days are cleared automatically.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(16.dp),
-                )
-            }
-            if (dates.isEmpty()) {
-                item {
-                    Text(
-                        "No days skipped.",
-                        modifier = Modifier.padding(horizontal = 16.dp),
-                    )
-                }
-            }
-            items(dates, key = { it.toEpochDay() }) { date ->
-                ListItem(
-                    headlineContent = { Text(Formatting.date(date)) },
-                    supportingContent = if (date == today) {
-                        { Text("Today") }
-                    } else {
-                        null
-                    },
-                    trailingContent = {
-                        IconButton(onClick = { viewModel.remove(date) }) {
-                            Icon(Icons.Filled.Close, contentDescription = "Remove skip")
-                        }
-                    },
-                )
-                HorizontalDivider()
+                AppText("No days skipped.", modifier = Modifier.padding(horizontal = spacing.lg))
             }
         }
+        items(dates, key = { it.toEpochDay() }) { date ->
+            StockListItem(
+                headline = Formatting.date(date),
+                supportingText = if (date == today) "Today" else null,
+                trailingContent = {
+                    StatusIconButton(
+                        icon = Icons.Filled.Close,
+                        contentDescription = "Remove skip",
+                        onClick = { viewModel.remove(date) },
+                    )
+                },
+            )
+            HorizontalDivider()
+        }
+        // Room under the last row for the button.
+        item { Spacer(Modifier.height(88.dp)) }
     }
 
     if (picking) {
-        // Material 3's DatePicker works in UTC-midnight milliseconds.
-        val todayUtcMillis = today.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
-        val state = rememberDatePickerState(
-            initialSelectedDateMillis = todayUtcMillis,
-            selectableDates = object : SelectableDates {
-                override fun isSelectableDate(utcTimeMillis: Long): Boolean = utcTimeMillis >= todayUtcMillis
+        // SKIP-002: today and later; a drum always shows a date, so Skip is always enabled.
+        var pending by remember { mutableStateOf(today) }
+        AlertDialog(
+            title = "Skip a day",
+            confirmText = "Skip",
+            onConfirm = {
+                viewModel.add(pending)
+                picking = false
+            },
+            onDismissRequest = { picking = false },
+            cancelText = "Cancel",
+            content = {
+                DatePicker(
+                    date = pending,
+                    onDateChange = { pending = it },
+                    dayDescription = "Day",
+                    monthDescription = "Month",
+                    yearDescription = "Year",
+                    minDate = today,
+                )
             },
         )
-        DatePickerDialog(
-            onDismissRequest = { picking = false },
-            confirmButton = {
-                TextButton(
-                    enabled = state.selectedDateMillis != null,
-                    onClick = {
-                        state.selectedDateMillis?.let { millis ->
-                            viewModel.add(Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate())
-                        }
-                        picking = false
-                    },
-                ) { Text("Skip") }
-            },
-            dismissButton = { TextButton(onClick = { picking = false }) { Text("Cancel") } },
-        ) {
-            DatePicker(state = state)
-        }
     }
 }

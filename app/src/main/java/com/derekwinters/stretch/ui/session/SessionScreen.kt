@@ -1,26 +1,12 @@
 package com.derekwinters.stretch.ui.session
 
 import android.app.Application
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.ListItemDefaults
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -32,6 +18,15 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.derekwinters.coldfront.ui.AppText
+import com.derekwinters.coldfront.ui.Checkbox
+import com.derekwinters.coldfront.ui.ColdfrontTheme
+import com.derekwinters.coldfront.ui.HorizontalDivider
+import com.derekwinters.coldfront.ui.ListLayout
+import com.derekwinters.coldfront.ui.ScreenHeaderAction
+import com.derekwinters.coldfront.ui.ScreenHeaderBack
+import com.derekwinters.coldfront.ui.StockListItem
+import com.derekwinters.coldfront.ui.TextRole
 import com.derekwinters.stretch.StretchApp
 import com.derekwinters.stretch.goals.ReminderOrigin
 import com.derekwinters.stretch.goals.SessionEntry
@@ -130,9 +125,9 @@ fun SessionScreen(
 /**
  * SESS-002/003: the session screen drawn from its state alone; [layout] is null while it loads.
  * [SessionScreen] feeds it from [SessionViewModel]; the store screenshots feed it directly
- * (STORE-SHOT-002).
+ * (STORE-SHOT-002). HOME-013: coldfront-ui's list layout with Save in its header, rows, dividers
+ * and checkboxes.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SessionContent(
     layout: SessionLayout?,
@@ -143,96 +138,87 @@ fun SessionContent(
     onSave: () -> Unit,
     onToggle: (stretchId: Long) -> Unit,
 ) {
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text("Stretch session") },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
-                    }
-                },
-                actions = {
-                    TextButton(onClick = onSave, enabled = canSave) { Text("Save") }
-                },
-            )
-        },
-    ) { padding ->
+    val colors = ColdfrontTheme.colors
+    ListLayout(
+        title = "Stretch session",
+        back = ScreenHeaderBack(contentDescription = "Back", onClick = onBack),
+        action = ScreenHeaderAction.TextAction(label = "Save", onClick = onSave, enabled = canSave),
+    ) {
         if (layout != null) {
-            LazyColumn(
-                modifier = Modifier.fillMaxSize().padding(padding),
-                contentPadding = PaddingValues(bottom = 24.dp),
-            ) {
-                if (layout.topEntries.isEmpty() && layout.others.isEmpty()) {
-                    item {
-                        Text(
-                            "Your stretch library is empty. Add stretches from the library screen.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(16.dp),
-                        )
-                    }
-                }
-                // SESS-002: the reminder's stretches, or the goals still short, highlighted.
-                if (topHeading != null) {
-                    item(key = "top-heading") {
-                        SectionHeading(topHeading, MaterialTheme.colorScheme.primary)
-                    }
-                    items(layout.topEntries, key = { it.stretchId }) { entry ->
-                        SessionRow(
-                            entry = entry,
-                            checked = entry.stretchId in checked,
-                            highlighted = true,
-                            onToggle = { onToggle(entry.stretchId) },
-                        )
-                    }
-                }
-                // SESS-002: every other stretch, alphabetical, always expanded.
-                if (layout.others.isNotEmpty()) {
-                    if (topHeading != null) {
-                        item(key = "others-heading") {
-                            SectionHeading(SessionHeadings.OTHERS, MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                    }
-                    items(layout.others, key = { it.stretchId }) { entry ->
-                        SessionRow(
-                            entry = entry,
-                            checked = entry.stretchId in checked,
-                            highlighted = false,
-                            onToggle = { onToggle(entry.stretchId) },
-                        )
-                    }
+            if (layout.topEntries.isEmpty() && layout.others.isEmpty()) {
+                item {
+                    AppText(
+                        "Your stretch library is empty. Add stretches from the library screen.",
+                        role = TextRole.Meta,
+                        modifier = Modifier.padding(16.dp),
+                    )
                 }
             }
+            // SESS-002: the reminder's stretches, or the goals still short, highlighted.
+            if (topHeading != null) {
+                item(key = "top-heading") {
+                    SectionHeading(topHeading, colors.accent)
+                }
+                items(layout.topEntries, key = { it.stretchId }) { entry ->
+                    SessionRow(
+                        entry = entry,
+                        checked = entry.stretchId in checked,
+                        highlighted = true,
+                        onToggle = { onToggle(entry.stretchId) },
+                    )
+                }
+            }
+            // SESS-002: every other stretch, alphabetical, always expanded.
+            if (layout.others.isNotEmpty()) {
+                if (topHeading != null) {
+                    item(key = "others-heading") {
+                        SectionHeading(SessionHeadings.OTHERS, colors.dim)
+                    }
+                }
+                items(layout.others, key = { it.stretchId }) { entry ->
+                    SessionRow(
+                        entry = entry,
+                        checked = entry.stretchId in checked,
+                        highlighted = false,
+                        onToggle = { onToggle(entry.stretchId) },
+                    )
+                }
+            }
+            item { Spacer(Modifier.height(24.dp)) }
         }
     }
 }
 
 @Composable
 private fun SectionHeading(text: String, color: Color) {
-    Text(
+    AppText(
         text.uppercase(),
-        style = MaterialTheme.typography.labelMedium,
+        role = TextRole.Section,
         color = color,
         modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 8.dp),
     )
 }
 
+/**
+ * SESS-002: one stretch, its checkbox at the row's end. HOME-013: a highlighted row keeps a fill
+ * of its own, the accent at [HIGHLIGHT_ALPHA], since no role carries a highlight.
+ */
 @Composable
 private fun SessionRow(entry: SessionEntry, checked: Boolean, highlighted: Boolean, onToggle: () -> Unit) {
-    ListItem(
-        modifier = Modifier.clickable(onClick = onToggle),
-        colors = if (highlighted) {
-            ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.secondaryContainer)
-        } else {
-            ListItemDefaults.colors()
+    val fill = if (highlighted) ColdfrontTheme.colors.accent.copy(alpha = HIGHLIGHT_ALPHA) else Color.Transparent
+    StockListItem(
+        headline = entry.name,
+        modifier = Modifier.background(fill).clickable(onClick = onToggle),
+        supportingText = progressLabel(entry),
+        trailingContent = {
+            Checkbox(checked = checked, onCheckedChange = { onToggle() }, contentDescription = entry.name)
         },
-        leadingContent = { Checkbox(checked = checked, onCheckedChange = { onToggle() }) },
-        headlineContent = { Text(entry.name) },
-        supportingContent = { Text(progressLabel(entry)) },
     )
     HorizontalDivider()
 }
+
+/** HOME-013: the session's highlighted rows' fill, the accent at this opacity. */
+private const val HIGHLIGHT_ALPHA = 0.12f
 
 /** SESS-002: "n of target today" for goals; nothing special otherwise. */
 private fun progressLabel(entry: SessionEntry): String {

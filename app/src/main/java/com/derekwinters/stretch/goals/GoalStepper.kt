@@ -30,6 +30,17 @@ object GoalStepper {
     /** GOAL-002: + is disabled at [MAX]. */
     fun canIncrease(count: Int): Boolean = count < MAX
 
+    /**
+     * GOAL-002 / HOME-013: the tap behind a stepper showing [count] reporting [reported] (coldfront-ui's
+     * `CountStepper` reports the new count, not the button): + when it went up, − when down, and
+     * none when it did not change. The tap is then planned from the stored count ([plan]).
+     */
+    fun tapFor(count: Int, reported: Int): StepperTap? = when {
+        reported > count -> StepperTap.Plus
+        reported < count -> StepperTap.Minus
+        else -> null
+    }
+
     /** GOAL-002: maps a tap on a stepper showing [count] (0 = no goal) to one edit. */
     fun plan(count: Int, tap: StepperTap): StepperEdit = when (tap) {
         StepperTap.Plus -> if (canIncrease(count)) StepperEdit.Set(count.coerceAtLeast(0) + 1) else StepperEdit.None

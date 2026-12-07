@@ -12,7 +12,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.test.assert
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
@@ -37,9 +39,10 @@ import com.derekwinters.stretch.ui.home.HomeContent
 import com.derekwinters.stretch.ui.home.HomeState
 import com.derekwinters.stretch.ui.schedule.SchedulesContent
 import com.derekwinters.stretch.ui.settings.SettingsContent
-import com.derekwinters.stretch.ui.theme.StretchTheme
 import com.derekwinters.stretch.ui.trends.TrendsContent
 import com.derekwinters.stretch.widget.GoalRing
+import com.derekwinters.coldfront.ui.ColdfrontAccent
+import com.derekwinters.coldfront.ui.ColdfrontTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -145,7 +148,7 @@ class StretchNavHostTest : ShowcaseComposeTest() {
     private fun show(home: HomeState = ShowcaseFixture.home()) {
         composeRule.setContent {
             nav = rememberNavController()
-            StretchTheme(darkTheme = false, dynamicColor = false) {
+            ColdfrontTheme(accent = ColdfrontAccent.Blue, darkTheme = false) {
                 StretchNavHost(navController = nav, screens = ShowcaseTabs(home))
             }
         }
@@ -155,7 +158,7 @@ class StretchNavHostTest : ShowcaseComposeTest() {
     private fun route(): String? = nav.currentDestination?.route
 
     private fun tap(tab: TopTab) {
-        composeRule.onNodeWithTag(TopTab.testTag(tab)).performClick()
+        composeRule.onNode(tabItem(tab)).performClick()
         composeRule.waitForIdle()
     }
 
@@ -176,9 +179,12 @@ class StretchNavHostTest : ShowcaseComposeTest() {
     private fun screen(route: String): DpRect = bounds(screenTag(route))
 
     /** Where the bar is, followed through its Home item. */
-    private fun bar(): DpRect = bounds(TopTab.testTag(TopTab.HOME))
+    private fun bar(): DpRect = composeRule.onNode(tabItem(TopTab.HOME)).getUnclippedBoundsInRoot()
 
     private fun assertGone(tag: String) = composeRule.onAllNodesWithTag(tag).assertCountEquals(0)
+
+    /** HOME-012: the bar is not drawn at all. */
+    private fun assertBarGone() = composeRule.onAllNodes(tabItem(TopTab.HOME)).assertCountEquals(0)
 
     // HOME-004: every item shows its icon's label, and the label stays shown when not selected
     // (HOME-004 invariant: every bar item is labelled).
@@ -186,10 +192,10 @@ class StretchNavHostTest : ShowcaseComposeTest() {
     fun everyTabIsLabelled() {
         show()
         TopTab.entries.forEach { tab ->
-            composeRule.onNodeWithTag(TopTab.testTag(tab)).assert(hasText(tab.label)).assertIsDisplayed()
+            composeRule.onNode(tabItem(tab)).assertIsDisplayed()
         }
-        composeRule.onNodeWithTag(TopTab.testTag(TopTab.HOME)).assertIsSelected()
-        composeRule.onNodeWithTag(TopTab.testTag(TopTab.GOALS)).assertIsNotSelected()
+        composeRule.onNode(tabItem(TopTab.HOME)).assertIsSelected()
+        composeRule.onNode(tabItem(TopTab.GOALS)).assertIsNotSelected()
     }
 
     // HOME-004: each top-level screen is one tap from every other.
@@ -202,7 +208,7 @@ class StretchNavHostTest : ShowcaseComposeTest() {
                 assertEquals(from.route, route())
                 tap(to)
                 assertEquals("$from -> $to", to.route, route())
-                composeRule.onNodeWithTag(TopTab.testTag(to)).assertIsSelected()
+                composeRule.onNode(tabItem(to)).assertIsSelected()
             }
         }
     }
@@ -265,7 +271,7 @@ class StretchNavHostTest : ShowcaseComposeTest() {
         composeRule.onNodeWithText("Set a goal").performClick()
         composeRule.waitForIdle()
         assertEquals(TopTab.GOALS.route, route())
-        composeRule.onNodeWithTag(TopTab.testTag(TopTab.GOALS)).assertIsSelected()
+        composeRule.onNode(tabItem(TopTab.GOALS)).assertIsSelected()
         pressBack()
         assertEquals(Routes.HOME, route())
     }
@@ -323,7 +329,7 @@ class StretchNavHostTest : ShowcaseComposeTest() {
         var pending by mutableStateOf<String?>(null)
         composeRule.setContent {
             nav = rememberNavController()
-            StretchTheme(darkTheme = false, dynamicColor = false) {
+            ColdfrontTheme(accent = ColdfrontAccent.Blue, darkTheme = false) {
                 StretchNavHost(
                     pendingRoute = pending,
                     onPendingRouteHandled = { pending = null },
@@ -339,7 +345,7 @@ class StretchNavHostTest : ShowcaseComposeTest() {
         pending = Routes.HOME
         composeRule.waitForIdle()
         assertEquals(Routes.HOME, route())
-        composeRule.onNodeWithTag(TopTab.testTag(TopTab.HOME)).assertIsSelected()
+        composeRule.onNode(tabItem(TopTab.HOME)).assertIsSelected()
     }
 
     // HOME-012 (first invariant): a tab switch is a fade through, over in 300 ms, not the
@@ -351,7 +357,7 @@ class StretchNavHostTest : ShowcaseComposeTest() {
         val barBefore = bar()
         val homeBefore = screen(Routes.HOME)
         pauseClock()
-        composeRule.onNodeWithTag(TopTab.testTag(TopTab.TRENDS)).performClick()
+        composeRule.onNode(tabItem(TopTab.TRENDS)).performClick()
         advance(PART_WAY)
         assertEquals(barBefore, bar())
         assertEquals(homeBefore, screen(Routes.HOME))
@@ -361,12 +367,13 @@ class StretchNavHostTest : ShowcaseComposeTest() {
         assertEquals(barBefore, bar())
     }
 
-    // HOME-012: opening a full-window screen is shared axis X forward: the tab screen and its bar
-    // slide left together, the screen area keeps its height, and the new screen comes in from
-    // the right and covers the whole window. Back plays it in reverse, and the bar returns with
-    // its tab screen (second invariant).
+    // HOME-012: opening a full-window screen is shared axis X forward: the tab screen slides
+    // left, and the new screen comes in from the right and covers the whole window. The bar goes
+    // at once, while the tab screen is still sliding, and never slides itself (second
+    // invariant). Back plays the screens' motion in reverse, with the bar back at once, in its
+    // place.
     @Test
-    fun fullWindowScreenSlidesInAndBackOutWithTheBarLeavingAndReturningWithItsTab() {
+    fun fullWindowScreenSlidesInAndBackOutWithTheBarGoingAndReturningAtOnce() {
         show()
         val barBefore = bar()
         val homeBefore = screen(Routes.HOME)
@@ -375,13 +382,11 @@ class StretchNavHostTest : ShowcaseComposeTest() {
         advance(PART_WAY)
         val homeOut = screen(Routes.HOME)
         assertTrue("tab screen slides left: $homeOut", homeOut.left < homeBefore.left)
-        assertEquals(homeBefore.height, homeOut.height)
-        assertTrue("bar slides left with it: ${bar()}", bar().left < barBefore.left)
-        assertEquals(barBefore.top, bar().top)
+        assertBarGone()
         assertTrue("session slides in from the right", screen(Routes.SESSION).left > 0.dp)
         advance(DONE)
         assertGone(screenTag(Routes.HOME))
-        assertGone(TopTab.testTag(TopTab.HOME))
+        assertBarGone()
         val session = screen(Routes.SESSION)
         assertEquals(0.dp, session.left)
         assertEquals(homeBefore.top, session.top)
@@ -393,7 +398,7 @@ class StretchNavHostTest : ShowcaseComposeTest() {
         val homeIn = screen(Routes.HOME)
         assertTrue("tab screen comes back from the left: $homeIn", homeIn.left < homeBefore.left)
         assertEquals(homeBefore.height, homeIn.height)
-        assertTrue("bar comes back with it: ${bar()}", bar().left < barBefore.left)
+        assertEquals("the bar is back at once, in its place", barBefore, bar())
         advance(DONE)
         assertGone(screenTag(Routes.SESSION))
         assertEquals(homeBefore, screen(Routes.HOME))
@@ -402,13 +407,14 @@ class StretchNavHostTest : ShowcaseComposeTest() {
     }
 
     // HOME-012: a screen opened from outside the UI (NOTIF-002/003, WIDGET-007) uses the same
-    // forward motion, from the tab that was showing, and still lands with Home underneath.
+    // forward motion, from the tab that was showing, with the bar gone at once, and still lands
+    // with Home underneath.
     @Test
     fun screenOpenedFromOutsideUsesTheForwardMotion() {
         var pending by mutableStateOf<String?>(null)
         composeRule.setContent {
             nav = rememberNavController()
-            StretchTheme(darkTheme = false, dynamicColor = false) {
+            ColdfrontTheme(accent = ColdfrontAccent.Blue, darkTheme = false) {
                 StretchNavHost(
                     pendingRoute = pending,
                     onPendingRouteHandled = { pending = null },
@@ -419,7 +425,6 @@ class StretchNavHostTest : ShowcaseComposeTest() {
         }
         composeRule.waitForIdle()
         tap(TopTab.TRENDS)
-        val barBefore = bar()
         val trendsBefore = screen(Routes.TRENDS)
         pauseClock()
         // As MainActivity sets it: on the main thread, with the change sent to the composition
@@ -432,12 +437,12 @@ class StretchNavHostTest : ShowcaseComposeTest() {
         val trends = screen(Routes.TRENDS)
         val session = screen(Routes.SESSION)
         assertTrue("tab screen slides left: $trends", trends.left < trendsBefore.left)
-        assertTrue("bar slides left with it: ${bar()}", bar().left < barBefore.left)
+        assertBarGone()
         assertTrue("session slides in from the right: $session", session.left > 0.dp)
         advance(DONE)
         assertEquals(Routes.SESSION, route())
         assertEquals(Routes.HOME, nav.previousBackStackEntry?.destination?.route)
-        assertGone(TopTab.testTag(TopTab.HOME))
+        assertBarGone()
     }
 
     private companion object {
@@ -448,6 +453,13 @@ class StretchNavHostTest : ShowcaseComposeTest() {
         const val DONE = 400L
 
         fun screenTag(route: String) = "screen-$route"
+
+        /**
+         * HOME-004: [tab]'s item in the bar: a tab, as coldfront-ui's NavigationBarLayout marks
+         * each item, showing its label. A screen's title of the same name is not a tab.
+         */
+        fun tabItem(tab: TopTab): SemanticsMatcher =
+            hasText(tab.label) and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)
 
         const val NOTIFICATIONS_BANNER = "Notifications are off, so reminders can't be shown."
         const val EXACT_ALARM_BANNER = "Exact alarms aren't allowed, so reminders may arrive a few minutes late."

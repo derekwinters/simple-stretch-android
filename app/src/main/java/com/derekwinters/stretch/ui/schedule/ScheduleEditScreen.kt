@@ -1,11 +1,8 @@
 package com.derekwinters.stretch.ui.schedule
 
-import android.text.format.DateFormat
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -16,28 +13,12 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Card
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.ui.text.input.KeyboardType
-import com.derekwinters.stretch.scheduling.RepeatRule
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TimePicker
 import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.rememberTimePickerState
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -46,11 +27,25 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.derekwinters.coldfront.ui.AlertDialog
+import com.derekwinters.coldfront.ui.AppText
+import com.derekwinters.coldfront.ui.Card
+import com.derekwinters.coldfront.ui.CheckboxRow
+import com.derekwinters.coldfront.ui.ChoiceChips
+import com.derekwinters.coldfront.ui.ColdfrontTheme
+import com.derekwinters.coldfront.ui.NumberField
+import com.derekwinters.coldfront.ui.SecondaryButton
+import com.derekwinters.coldfront.ui.StatusIconButton
+import com.derekwinters.coldfront.ui.TextButton
+import com.derekwinters.coldfront.ui.TextField
+import com.derekwinters.coldfront.ui.TextRole
+import com.derekwinters.coldfront.ui.TimePicker
+import com.derekwinters.coldfront.ui.Toggle
 import com.derekwinters.stretch.data.Stretch
+import com.derekwinters.stretch.scheduling.RepeatRule
 import com.derekwinters.stretch.ui.common.Formatting
 import com.derekwinters.stretch.ui.stretches.StretchEditDialog
 import java.time.LocalTime
@@ -77,9 +72,11 @@ fun ScheduleEditScreen(
 /**
  * SCHED-001 / SCHED-011 / SCHED-012: the schedule editor drawn from its [form] and the stretch
  * library. [ScheduleEditScreen] feeds it from [ScheduleEditViewModel]; the store screenshots feed
- * it directly (STORE-SHOT-004).
+ * it directly (STORE-SHOT-004). HOME-013: its header stays Material's, since coldfront-ui's
+ * screen header holds one action and this one has two (Delete and Save); everything under it is
+ * coldfront-ui's.
  */
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ScheduleEditContent(
     form: ScheduleEditForm,
@@ -93,6 +90,7 @@ fun ScheduleEditContent(
     onCreateStretch: (Stretch, (Long) -> Unit) -> Unit,
 ) {
     val context = LocalContext.current
+    val colors = ColdfrontTheme.colors
 
     // Which dialog is open: time picker for a reminder (key) or for a new one (-1), stretch picker.
     // Special keys for the repeating window's start and end times.
@@ -101,24 +99,27 @@ fun ScheduleEditContent(
     var confirmDelete by remember { mutableStateOf(false) }
 
     Scaffold(
+        containerColor = colors.bg,
         topBar = {
             TopAppBar(
                 title = { Text(if (isNew) "New schedule" else "Edit schedule") },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = colors.bg),
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
-                    }
+                    StatusIconButton(
+                        icon = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = "Back",
+                        onClick = onBack,
+                    )
                 },
                 actions = {
                     if (!isNew) {
-                        IconButton(onClick = { confirmDelete = true }) {
-                            Icon(Icons.Filled.Delete, contentDescription = "Delete schedule")
-                        }
+                        StatusIconButton(
+                            icon = Icons.Filled.Delete,
+                            contentDescription = "Delete schedule",
+                            onClick = { confirmDelete = true },
+                        )
                     }
-                    TextButton(
-                        onClick = onSave,
-                        enabled = canSave && !loading,
-                    ) { Text("Save") }
+                    TextButton(text = "Save", onClick = onSave, enabled = canSave && !loading)
                 },
             )
         },
@@ -129,37 +130,39 @@ fun ScheduleEditContent(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item {
-                OutlinedTextField(
-                    value = form.name,
-                    onValueChange = { form.name = it },
-                    label = { Text("Name (e.g. Workday)") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    AppText("Name", role = TextRole.Meta)
+                    TextField(
+                        value = form.name,
+                        onValueChange = { form.name = it },
+                        contentDescription = "Name",
+                        placeholder = "e.g. Workday",
+                    )
+                }
             }
             item {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Enabled", modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                    Switch(checked = form.enabled, onCheckedChange = { form.enabled = it })
+                    AppText("Enabled", modifier = Modifier.weight(1f), role = TextRole.BodyStrong)
+                    Toggle(checked = form.enabled, onCheckedChange = { form.enabled = it }, contentDescription = "Enabled")
                 }
             }
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("Days", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Formatting.orderedDays().forEach { day ->
-                            FilterChip(
-                                selected = day in form.days,
-                                onClick = { form.toggleDay(day) },
-                                label = { Text(Formatting.shortDay(day)) },
-                            )
-                        }
-                    }
+                    AppText("Days", role = TextRole.BodyStrong)
+                    val days = Formatting.orderedDays()
+                    // HOME-013: seven day chips in two rows on a phone.
+                    ChoiceChips(
+                        options = days.map { Formatting.shortDay(it) },
+                        isSelected = { days[it] in form.days },
+                        onToggle = { form.toggleDay(days[it]) },
+                        multiSelect = true,
+                        columns = 4,
+                    )
                     if (form.days.isEmpty()) {
-                        Text(
+                        AppText(
                             "Pick at least one day, or this schedule will never remind you.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.error,
+                            role = TextRole.Meta,
+                            color = colors.destructive,
                         )
                     }
                 }
@@ -167,19 +170,12 @@ fun ScheduleEditContent(
             item {
                 // SCHED-001: set times or repeating.
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("Reminders", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FilterChip(
-                            selected = !form.repeating,
-                            onClick = { form.repeating = false },
-                            label = { Text("Set times") },
-                        )
-                        FilterChip(
-                            selected = form.repeating,
-                            onClick = { form.repeating = true },
-                            label = { Text("Repeating") },
-                        )
-                    }
+                    AppText("Reminders", role = TextRole.BodyStrong)
+                    ChoiceChips(
+                        options = listOf("Set times", "Repeating"),
+                        isSelected = { (it == 1) == form.repeating },
+                        onToggle = { form.repeating = it == 1 },
+                    )
                 }
             }
             if (form.repeating) {
@@ -193,47 +189,36 @@ fun ScheduleEditContent(
             }
             if (!form.repeating) item {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        "Reminder times",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.weight(1f),
-                    )
-                    OutlinedButton(onClick = { timeDialogFor = -1L }) {
-                        Icon(Icons.Filled.Add, contentDescription = null)
-                        Text("Add time")
-                    }
+                    AppText("Reminder times", role = TextRole.BodyStrong, modifier = Modifier.weight(1f))
+                    SecondaryButton(text = "+ Add time", onClick = { timeDialogFor = -1L })
                 }
             }
             if (!form.repeating && form.reminders.isEmpty()) {
                 item {
-                    Text(
-                        "No reminder times yet.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                    AppText("No reminder times yet.", role = TextRole.Meta)
                 }
             }
             if (!form.repeating) items(form.reminders, key = { it.key }) { r ->
                 val names = stretches.filter { it.id in r.stretchIds }.map { it.name }
                 Card(Modifier.fillMaxWidth()) {
-                    Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
-                            Text(
+                            AppText(
                                 Formatting.time(context, r.time),
-                                style = MaterialTheme.typography.headlineSmall,
+                                role = TextRole.Title,
                                 modifier = Modifier.clickable { timeDialogFor = r.key },
                             )
-                            Text(
+                            AppText(
                                 if (names.isEmpty()) "No set stretches (optional, tap to choose)" else names.joinToString(", "),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.primary,
+                                color = colors.accent,
                                 modifier = Modifier.clickable { stretchDialogFor = r.key }.padding(vertical = 4.dp),
                             )
                         }
-                        IconButton(onClick = { form.removeReminder(r.key) }) {
-                            Icon(Icons.Filled.Delete, contentDescription = "Remove time")
-                        }
+                        StatusIconButton(
+                            icon = Icons.Filled.Delete,
+                            contentDescription = "Remove time",
+                            onClick = { form.removeReminder(r.key) },
+                        )
                     }
                 }
             }
@@ -246,7 +231,6 @@ fun ScheduleEditContent(
             TimePickerDialog(
                 title = if (isStart) "From" else "Until",
                 initial = if (isStart) form.windowStart else form.windowEnd,
-                is24Hour = DateFormat.is24HourFormat(context),
                 onDismiss = { timeDialogFor = null },
                 onConfirm = { time ->
                     if (isStart) form.windowStart = time else form.windowEnd = time
@@ -258,7 +242,6 @@ fun ScheduleEditContent(
             TimePickerDialog(
                 title = "Reminder time",
                 initial = existing?.time ?: LocalTime.of(10, 0),
-                is24Hour = DateFormat.is24HourFormat(context),
                 onDismiss = { timeDialogFor = null },
                 onConfirm = { time ->
                     if (existing == null) form.addReminder(time) else form.updateTime(key, time)
@@ -286,42 +269,47 @@ fun ScheduleEditContent(
 
     if (confirmDelete) {
         AlertDialog(
-            onDismissRequest = { confirmDelete = false },
-            title = { Text("Delete schedule?") },
-            text = { Text("\"${form.name}\" and all of its reminder times will be removed.") },
-            confirmButton = {
-                TextButton(onClick = {
-                    confirmDelete = false
-                    onDelete()
-                }) { Text("Delete") }
+            title = "Delete schedule?",
+            text = "\"${form.name}\" and all of its reminder times will be removed.",
+            confirmText = "Delete",
+            onConfirm = {
+                confirmDelete = false
+                onDelete()
             },
-            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Cancel") } },
+            onDismissRequest = { confirmDelete = false },
+            cancelText = "Cancel",
+            isConfirmDestructive = true,
         )
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+/**
+ * SCHED-001 / SCHED-012: a time, picked on coldfront-ui's hour and minute drums in its dialog,
+ * in the 12- or 24-hour form the system is set to.
+ */
 @Composable
 private fun TimePickerDialog(
     title: String,
     initial: LocalTime,
-    is24Hour: Boolean,
     onDismiss: () -> Unit,
     onConfirm: (LocalTime) -> Unit,
 ) {
-    val state = rememberTimePickerState(
-        initialHour = initial.hour,
-        initialMinute = initial.minute,
-        is24Hour = is24Hour,
-    )
+    var pending by remember { mutableStateOf(initial) }
     AlertDialog(
+        title = title,
+        confirmText = "OK",
+        onConfirm = { onConfirm(pending) },
         onDismissRequest = onDismiss,
-        title = { Text(title) },
-        text = { TimePicker(state = state) },
-        confirmButton = {
-            TextButton(onClick = { onConfirm(LocalTime.of(state.hour, state.minute)) }) { Text("OK") }
+        cancelText = "Cancel",
+        content = {
+            TimePicker(
+                time = pending,
+                onTimeChange = { pending = it },
+                hourDescription = "Hour",
+                minuteDescription = "Minute",
+                periodDescription = "AM or PM",
+            )
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
     )
 }
 
@@ -351,42 +339,32 @@ private fun StretchPickerDialog(
     }
 
     AlertDialog(
+        title = "Stretches for this time",
+        confirmText = "OK",
+        onConfirm = { onConfirm(selected) },
         onDismissRequest = onDismiss,
-        title = { Text("Stretches for this time") },
-        text = {
+        cancelText = "Cancel",
+        content = {
             Column {
                 if (stretches.isEmpty()) {
-                    Text("Your stretch library is empty. Add one below.")
+                    AppText("Your stretch library is empty. Add one below.")
                 } else {
                     LazyColumn(Modifier.heightIn(max = 360.dp)) {
                         items(stretches, key = { it.id }) { s ->
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clickable {
-                                        selected = if (s.id in selected) selected - s.id else selected + s.id
-                                    },
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Checkbox(
-                                    checked = s.id in selected,
-                                    onCheckedChange = { checked ->
-                                        selected = if (checked) selected + s.id else selected - s.id
-                                    },
-                                )
-                                Text(s.name)
-                            }
+                            // The whole row takes the tap.
+                            CheckboxRow(
+                                checked = s.id in selected,
+                                onCheckedChange = { checked ->
+                                    selected = if (checked) selected + s.id else selected - s.id
+                                },
+                                label = s.name,
+                            )
                         }
                     }
                 }
-                TextButton(onClick = { creating = true }) {
-                    Icon(Icons.Filled.Add, contentDescription = null)
-                    Text("New stretch…")
-                }
+                TextButton(text = "+ New stretch…", onClick = { creating = true })
             }
         },
-        confirmButton = { TextButton(onClick = { onConfirm(selected) }) { Text("OK") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
     )
 }
 
@@ -396,7 +374,6 @@ private const val KEY_WINDOW_END = -3L
 private val INTERVAL_CHOICES = listOf(15, 20, 30, 45, 60, 90, 120)
 
 /** SCHED-011 / SCHED-012: interval, minute past the hour, window, and a preview of the slots. */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun RepeatingSection(
     form: ScheduleEditForm,
@@ -404,56 +381,50 @@ private fun RepeatingSection(
     onPickEnd: () -> Unit,
 ) {
     val context = LocalContext.current
+    val colors = ColdfrontTheme.colors
     var minuteText by remember { mutableStateOf(form.minutePastHour.toString()) }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("Every", style = MaterialTheme.typography.titleSmall)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            val choices = (INTERVAL_CHOICES + form.intervalMinutes).distinct().sorted()
-            choices.forEach { minutes ->
-                FilterChip(
-                    selected = form.intervalMinutes == minutes,
-                    onClick = { form.intervalMinutes = minutes },
-                    label = { Text(if (minutes % 60 == 0) "${minutes / 60} h" else "$minutes min") },
-                )
-            }
-        }
-        OutlinedTextField(
+        AppText("Every", role = TextRole.BodyStrong)
+        val choices = (INTERVAL_CHOICES + form.intervalMinutes).distinct().sorted()
+        ChoiceChips(
+            options = choices.map { minutes -> if (minutes % 60 == 0) "${minutes / 60} h" else "$minutes min" },
+            isSelected = { form.intervalMinutes == choices[it] },
+            onToggle = { form.intervalMinutes = choices[it] },
+            columns = 4,
+        )
+        AppText("At minute past the hour (0-59)", role = TextRole.Meta)
+        NumberField(
             value = minuteText,
             onValueChange = { v ->
                 val digits = v.filter { it.isDigit() }.take(2)
                 minuteText = digits
                 digits.toIntOrNull()?.takeIf { it in 0..59 }?.let { form.minutePastHour = it }
             },
-            label = { Text("At minute past the hour (0-59)") },
-            singleLine = true,
-            isError = minuteText.toIntOrNull()?.let { it !in 0..59 } ?: true,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-            modifier = Modifier.fillMaxWidth(),
+            contentDescription = "At minute past the hour (0-59)",
         )
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("From", style = MaterialTheme.typography.titleSmall)
-            OutlinedButton(onClick = onPickStart) { Text(Formatting.time(context, form.windowStart)) }
-            Text("until", style = MaterialTheme.typography.titleSmall)
-            OutlinedButton(onClick = onPickEnd) { Text(Formatting.time(context, form.windowEnd)) }
+            AppText("From", role = TextRole.BodyStrong)
+            SecondaryButton(text = Formatting.time(context, form.windowStart), onClick = onPickStart)
+            AppText("until", role = TextRole.BodyStrong)
+            SecondaryButton(text = Formatting.time(context, form.windowEnd), onClick = onPickEnd)
         }
         val slots = form.previewSlots
-        Text(
+        AppText(
             when {
                 form.windowEnd.isBefore(form.windowStart) -> "The end time must be after the start time."
                 slots.isEmpty() -> "No reminder fits between these times."
                 else -> "${slots.size} a day: " + slots.joinToString(", ") { Formatting.time(context, it) }
             },
-            style = MaterialTheme.typography.bodySmall,
-            color = if (slots.isEmpty()) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+            role = TextRole.Meta,
+            color = if (slots.isEmpty()) colors.destructive else colors.dim,
         )
-        Text(
+        AppText(
             "Reminders include the end time. Repeating reminders don't pick stretches; the stretch " +
                 "session suggests your unmet goals instead.",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            role = TextRole.Meta,
         )
         if (form.intervalMinutes !in RepeatRule.MIN_INTERVAL..RepeatRule.MAX_INTERVAL) {
-            Text("Pick an interval.", color = MaterialTheme.colorScheme.error)
+            AppText("Pick an interval.", color = colors.destructive)
         }
     }
 }

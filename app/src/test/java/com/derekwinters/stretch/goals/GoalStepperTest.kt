@@ -148,4 +148,15 @@ class GoalStepperTest {
         assertEquals(listOf(FakeGoalRows.Row(1, 1, todayDay - 3, todayDay)), t.rows)
         assertEquals(0, t.count)
     }
+
+    // GOAL-002 / HOME-013: the count coldfront-ui's CountStepper reports is mapped back to the one
+    // tap it came from, so a tap is still planned from the stored count (GOAL-002 invariant).
+    @Test
+    fun aReportedCountMapsBackToItsTap() {
+        assertEquals(StepperTap.Plus, GoalStepper.tapFor(count = 0, reported = 1))
+        assertEquals(StepperTap.Plus, GoalStepper.tapFor(count = 3, reported = 4))
+        assertEquals(StepperTap.Minus, GoalStepper.tapFor(count = 1, reported = 0))
+        assertEquals(StepperTap.Minus, GoalStepper.tapFor(count = 20, reported = 19))
+        assertEquals(null, GoalStepper.tapFor(count = 5, reported = 5))
+    }
 }
