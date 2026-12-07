@@ -65,8 +65,8 @@ android {
 
                 // Every signature scheme stated rather than defaulted, as in the sibling repos:
                 // AGP would drop v1 for minSdk >= 24, and a scheme set nothing states is one a
-                // toolchain upgrade can change silently. The app is sideloaded, through installers
-                // AGP knows nothing about.
+                // toolchain upgrade can change silently. Besides Play, the release APK from each
+                // GitHub Release is sideloaded, through installers AGP knows nothing about.
                 enableV1Signing = true
                 enableV2Signing = true
                 enableV3Signing = true

@@ -3,9 +3,12 @@
 
 Why this exists. Android only installs an update when the new APK is signed by
 the same certificate as the installed one; anything else needs an uninstall,
-which deletes the app's schedules, goals and skipped days. This app is
-sideloaded, so there is no Play Store to re-sign anything and no key recovery.
-`docs/adr/0002-release-signing-with-a-stable-keystore.md` records the decision.
+which deletes the app's schedules, goals and skipped days. The same key signs
+the APK attached to each GitHub Release and is Google Play's app signing key, so
+Play installs and sideloaded installs carry one signature and can update each
+other. `docs/adr/0002-release-signing-with-a-stable-keystore.md` records the
+stable keystore, and `docs/adr/0004-play-app-signing-and-publishing.md` its
+enrolment as the Play app signing key.
 
 The failure this is really built for is the quiet one. If a keystore input is
 mis-wired, the build does not fail: the APK comes out unsigned, or (if someone
