@@ -36,7 +36,7 @@ import java.util.TimeZone
  */
 @Composable
 fun ShowcaseShotScreen(shot: StoreShot, context: Context) {
-    ColdfrontTheme(accent = ColdfrontAccent.Teal, darkTheme = shot.dark) {
+    ColdfrontTheme(accent = ColdfrontAccent.Blue, darkTheme = shot.dark) {
         when (shot) {
             // STORE-SHOT-001: home with the ring, Stretch now, upcoming and greyed past reminders,
             // and the bottom bar (HOME-002, HOME-004, HOME-006, HOME-007). Light.

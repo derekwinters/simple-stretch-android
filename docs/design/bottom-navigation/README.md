@@ -9,6 +9,7 @@ ones greyed beneath, Skip/Resume today on the Today heading, banners on Home onl
 days" on Schedules, "My stretches" on Settings), and the no-goals and skipped-day states.
 
 **What they do not fix:** exact icons, colours, type, spacing and the figure drawing. The build
-uses the app's theme (coldfront-ui's `ColdfrontTheme` with the teal accent, HOME-013), Material icons for the tabs,
+uses the app's theme (coldfront-ui's `ColdfrontTheme` with the default Blue accent, the owner's
+choice, HOME-013), Material icons for the tabs,
 and the launcher icon's side-bend figure in the ring, as the widget does (WIDGET-004). The
 "Weekend" schedule is illustrative and not part of the showcase fixture.

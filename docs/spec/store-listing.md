@@ -49,7 +49,7 @@ There is no shot of the skipped-days screen.
   - the locale is en-US (Robolectric qualifier and the JVM default), with the 12-hour clock;
   - the device is Robolectric's `w411dp-h891dp-xxhdpi` (density 3) on a pinned SDK, with native
     graphics;
-  - the theme is the app's own, `ColdfrontTheme` with the teal accent (HOME-013), light or dark
+  - the theme is the app's own, `ColdfrontTheme` with the default Blue accent (HOME-013), light or dark
     as the shot says, which has no dynamic colour;
   - animations are off: each screen is composed straight into its final state, the animator
     duration scale is 0, and the capture waits until composition is idle;

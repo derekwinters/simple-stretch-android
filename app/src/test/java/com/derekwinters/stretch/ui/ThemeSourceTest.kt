@@ -30,11 +30,12 @@ class ThemeSourceTest {
         }
     }
 
-    // HOME-013: MainActivity wraps the app in ColdfrontTheme with the teal accent.
+    // HOME-013: MainActivity wraps the app in ColdfrontTheme with the default Blue accent, named
+    // explicitly.
     @Test
-    fun theAppIsWrappedInColdfrontThemeInTeal() {
+    fun theAppIsWrappedInColdfrontThemeInBlue() {
         val activity = repoFile("app/src/main/java/com/derekwinters/stretch/MainActivity.kt").readText()
-        assertTrue(activity.contains("ColdfrontTheme(accent = ColdfrontAccent.Teal)"))
+        assertTrue(activity.contains("ColdfrontTheme(accent = ColdfrontAccent.Blue)"))
     }
 
     // HOME-013 invariant: no screen reads Material's colours or type, except Home's warning

@@ -164,8 +164,10 @@ not fix icons, colours, type, spacing or the figure drawing, which follow the ap
 
 - **HOME-013** The app is drawn in coldfront-ui, the shared design system every app uses
   (`com.derekwinters.coldfront:coldfront-ui`, pinned to an exact version): its theme,
-  `ColdfrontTheme` with the **teal** accent (`ColdfrontAccent.Teal`), light or dark as the system
-  is set, and its components wherever it has one for what a screen shows: the bottom bar
+  `ColdfrontTheme` with the library's default **Blue** accent (`ColdfrontAccent.Blue`, `#1361A7`
+  light and `#5B9FE0` dark, the launcher icon's blue; the owner's choice over Teal, and named
+  explicitly so a change of the library's default cannot recolour the app), light or dark as the
+  system is set, and its components wherever it has one for what a screen shows: the bottom bar
   (`NavigationBarLayout`), the list screens' layout (`ListLayout`, with its screen header), list
   rows, dividers, buttons, icon buttons, toggles, checkboxes, choice chips, the goals stepper,
   cards, progress bars, text and number fields, dialogs and the date and time pickers. Colours are read from the theme's roles
@@ -224,7 +226,7 @@ not fix icons, colours, type, spacing or the figure drawing, which follow the ap
       UI) and back from the first frame of Back, while the screens still slide (HOME-012 second
       invariant).
 - [x] The app depends on coldfront-ui at an exact version; `MainActivity` wraps the app in
-      `ColdfrontTheme(ColdfrontAccent.Teal)`; the app has no theme of its own and no dynamic
+      `ColdfrontTheme(accent = ColdfrontAccent.Blue)`; the app has no theme of its own and no dynamic
       colour (HOME-013).
 - [x] A unit test reads every source file under `ui/` and finds no `MaterialTheme.colorScheme`
       outside Home's warning banner and no `MaterialTheme.typography` (HOME-013 invariant).

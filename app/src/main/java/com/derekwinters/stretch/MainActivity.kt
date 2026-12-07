@@ -28,8 +28,8 @@ class MainActivity : ComponentActivity() {
         // On recreation (e.g. rotation) the launch intent was already handled.
         if (savedInstanceState == null) handleIntent(intent)
         setContent {
-            // HOME-013: coldfront-ui's theme in teal, light or dark as the system is set.
-            ColdfrontTheme(accent = ColdfrontAccent.Teal) {
+            // HOME-013: coldfront-ui's theme in its default blue, light or dark as the system is set.
+            ColdfrontTheme(accent = ColdfrontAccent.Blue) {
                 StretchNavHost(
                     pendingRoute = pendingRoute,
                     onPendingRouteHandled = { pendingRoute = null },

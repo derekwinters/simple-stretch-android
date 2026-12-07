@@ -68,7 +68,7 @@ class HomeRingTest {
     // track. The figure, dimmed figure and mat are the launcher icon's (HOME-006 invariant).
     @Test
     fun themeColoursUseTheWidgetsRoles() {
-        val primary = 0xFF2E7D6B.toInt()
+        val primary = 0xFF1361A7.toInt()
         val surface = 0xFFFFFBFE.toInt()
         val onSurface = 0xFF1C1B1F.toInt()
         val light = WidgetPalette.fromTheme(primary, surface, onSurface, dark = false)

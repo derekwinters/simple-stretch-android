@@ -148,7 +148,7 @@ class StretchNavHostTest : ShowcaseComposeTest() {
     private fun show(home: HomeState = ShowcaseFixture.home()) {
         composeRule.setContent {
             nav = rememberNavController()
-            ColdfrontTheme(accent = ColdfrontAccent.Teal, darkTheme = false) {
+            ColdfrontTheme(accent = ColdfrontAccent.Blue, darkTheme = false) {
                 StretchNavHost(navController = nav, screens = ShowcaseTabs(home))
             }
         }
@@ -329,7 +329,7 @@ class StretchNavHostTest : ShowcaseComposeTest() {
         var pending by mutableStateOf<String?>(null)
         composeRule.setContent {
             nav = rememberNavController()
-            ColdfrontTheme(accent = ColdfrontAccent.Teal, darkTheme = false) {
+            ColdfrontTheme(accent = ColdfrontAccent.Blue, darkTheme = false) {
                 StretchNavHost(
                     pendingRoute = pending,
                     onPendingRouteHandled = { pending = null },
@@ -414,7 +414,7 @@ class StretchNavHostTest : ShowcaseComposeTest() {
         var pending by mutableStateOf<String?>(null)
         composeRule.setContent {
             nav = rememberNavController()
-            ColdfrontTheme(accent = ColdfrontAccent.Teal, darkTheme = false) {
+            ColdfrontTheme(accent = ColdfrontAccent.Blue, darkTheme = false) {
                 StretchNavHost(
                     pendingRoute = pending,
                     onPendingRouteHandled = { pending = null },
