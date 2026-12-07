@@ -1,7 +1,6 @@
 package com.derekwinters.stretch.ui.home
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
@@ -10,6 +9,7 @@ import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import com.derekwinters.coldfront.ui.ColdfrontTheme
 import com.derekwinters.stretch.widget.GoalRingRenderer
 import com.derekwinters.stretch.widget.RingCentre
 import com.derekwinters.stretch.widget.RingModel
@@ -34,12 +34,13 @@ object HomeRing {
  */
 @Composable
 fun GoalRingImage(model: RingModel, modifier: Modifier = Modifier) {
-    val scheme = MaterialTheme.colorScheme
+    // HOME-006 / HOME-013: the theme's accent for the arcs, fg for the text, bg under them.
+    val theme = ColdfrontTheme.colors
     val colors = WidgetPalette.fromTheme(
-        primary = scheme.primary.toArgb(),
-        surface = scheme.surface.toArgb(),
-        onSurface = scheme.onSurface.toArgb(),
-        dark = scheme.surface.luminance() < 0.5f,
+        primary = theme.accent.toArgb(),
+        surface = theme.bg.toArgb(),
+        onSurface = theme.fg.toArgb(),
+        dark = theme.bg.luminance() < 0.5f,
     )
     val description = HomeRing.description(model)
     Canvas(modifier.semantics { contentDescription = description }) {

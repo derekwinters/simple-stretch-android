@@ -167,15 +167,15 @@ not fix icons, colours, type, spacing or the figure drawing, which follow the ap
   `ColdfrontTheme` with the **teal** accent (`ColdfrontAccent.Teal`), light or dark as the system
   is set, and its components wherever it has one for what a screen shows: the bottom bar
   (`NavigationBarLayout`), the list screens' layout (`ListLayout`, with its screen header), list
-  rows, dividers, buttons, toggles, checkboxes, the goals stepper, cards, progress bars, text
-  fields, dialogs and the date and time pickers. Colours are read from the theme's roles
+  rows, dividers, buttons, icon buttons, toggles, checkboxes, choice chips, the goals stepper,
+  cards, progress bars, text and number fields, dialogs and the date and time pickers. Colours are read from the theme's roles
   (`ColdfrontTheme.colors`) and text is drawn in its text roles (`AppText`). There is no dynamic
   (wallpaper) colour: the app looks the same on every device, as in its store screenshots.
 
   What the library has no component or role for stays a Material 3 widget inside
-  `ColdfrontTheme` until it has one: the schedule editor's screen (its header holds two actions,
-  Delete and Save) and its day, interval and mode chips; the extended "New schedule" and "Skip a
-  day" buttons; Home's warning banners (HOME-005); Home's Today rows (HOME-002), which lead with
+  `ColdfrontTheme` until it has one: the schedule editor's header (it holds two actions, Delete
+  and Save, and the library's screen header holds one); the extended "New schedule" and "Skip a
+  day" buttons, in the accent as the library's FAB is; Home's warning banners (HOME-005); Home's Today rows (HOME-002), which lead with
   their time and are greyed when past; the day detail screen's completion rows; the goal ring
   (HOME-006) and the Trends charts, which are the app's own drawing. The session's highlighted
   rows (SESS-002) keep a fill of their own, `accent` at 12% opacity, since no role carries a

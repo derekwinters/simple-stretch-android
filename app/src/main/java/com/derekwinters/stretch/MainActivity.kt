@@ -10,11 +10,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.app.NotificationManagerCompat
 import androidx.lifecycle.lifecycleScope
+import com.derekwinters.coldfront.ui.ColdfrontAccent
+import com.derekwinters.coldfront.ui.ColdfrontTheme
 import com.derekwinters.stretch.scheduling.ReminderScheduler
 import com.derekwinters.stretch.ui.Routes
 import com.derekwinters.stretch.ui.SessionRoute
 import com.derekwinters.stretch.ui.StretchNavHost
-import com.derekwinters.stretch.ui.theme.StretchTheme
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
@@ -27,7 +28,8 @@ class MainActivity : ComponentActivity() {
         // On recreation (e.g. rotation) the launch intent was already handled.
         if (savedInstanceState == null) handleIntent(intent)
         setContent {
-            StretchTheme {
+            // HOME-013: coldfront-ui's theme in teal, light or dark as the system is set.
+            ColdfrontTheme(accent = ColdfrontAccent.Teal) {
                 StretchNavHost(
                     pendingRoute = pendingRoute,
                     onPendingRouteHandled = { pendingRoute = null },

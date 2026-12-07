@@ -2,24 +2,15 @@ package com.derekwinters.stretch.ui.schedule
 
 import android.app.Application
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -29,6 +20,14 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.derekwinters.coldfront.ui.AppText
+import com.derekwinters.coldfront.ui.ColdfrontTheme
+import com.derekwinters.coldfront.ui.HorizontalDivider
+import com.derekwinters.coldfront.ui.ListLayout
+import com.derekwinters.coldfront.ui.SecondaryButton
+import com.derekwinters.coldfront.ui.StockListItem
+import com.derekwinters.coldfront.ui.TextRole
+import com.derekwinters.coldfront.ui.Toggle
 import com.derekwinters.stretch.StretchApp
 import com.derekwinters.stretch.data.ScheduleWithReminders
 import com.derekwinters.stretch.data.days
@@ -82,8 +81,9 @@ fun SchedulesScreen(
 /**
  * HOME-010: the Schedules tab drawn from its state alone: "Skip other days" at the top (SKIP-002),
  * every schedule with its days, times or repeat summary and its switch, and "New schedule".
+ * HOME-013: coldfront-ui's list layout, rows, dividers, toggles and button; the extended "New
+ * schedule" button stays Material's, which the library has no labelled FAB for.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SchedulesContent(
     state: SchedulesState,
@@ -92,46 +92,47 @@ fun SchedulesContent(
     onOpenSkips: () -> Unit,
     onSetScheduleEnabled: (id: Long, enabled: Boolean) -> Unit,
 ) {
-    Scaffold(
-        topBar = { TopAppBar(title = { Text("Schedules") }) },
-        floatingActionButton = {
+    val spacing = ColdfrontTheme.spacing
+    ListLayout(
+        title = "Schedules",
+        bottomSlot = {
+            // In the accent, as coldfront-ui's FAB is; Material's own default fill has no role.
             ExtendedFloatingActionButton(
                 onClick = onNewSchedule,
+                containerColor = ColdfrontTheme.colors.accent,
+                contentColor = ColdfrontTheme.colors.onAccent,
                 icon = { Icon(Icons.Filled.Add, contentDescription = null) },
                 text = { Text("New schedule") },
             )
         },
-    ) { padding ->
-        LazyColumn(
-            modifier = Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(bottom = 96.dp),
-        ) {
-            // HOME-010 / SKIP-002: a labelled button, not an icon.
+    ) {
+        // HOME-010 / SKIP-002: a labelled button, not an icon.
+        item {
+            SecondaryButton(
+                text = "Skip other days",
+                onClick = onOpenSkips,
+                modifier = Modifier.padding(horizontal = spacing.lg, vertical = spacing.sm),
+            )
+        }
+        if (state.loaded && state.schedules.isEmpty()) {
             item {
-                OutlinedButton(
-                    onClick = onOpenSkips,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                ) { Text("Skip other days") }
-            }
-            if (state.loaded && state.schedules.isEmpty()) {
-                item {
-                    Text(
-                        "No schedules yet. Tap \"New schedule\" to set up your first reminders.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(16.dp),
-                    )
-                }
-            }
-            items(state.schedules, key = { it.schedule.id }) { s ->
-                ScheduleRow(
-                    item = s,
-                    onClick = { onEditSchedule(s.schedule.id) },
-                    onToggle = { onSetScheduleEnabled(s.schedule.id, it) },
+                AppText(
+                    "No schedules yet. Tap \"New schedule\" to set up your first reminders.",
+                    role = TextRole.Meta,
+                    modifier = Modifier.padding(spacing.lg),
                 )
-                HorizontalDivider()
             }
         }
+        items(state.schedules, key = { it.schedule.id }) { s ->
+            ScheduleRow(
+                item = s,
+                onClick = { onEditSchedule(s.schedule.id) },
+                onToggle = { onSetScheduleEnabled(s.schedule.id, it) },
+            )
+            HorizontalDivider()
+        }
+        // Room under the last row for the button.
+        item { Spacer(Modifier.height(96.dp)) }
     }
 }
 
@@ -148,11 +149,17 @@ private fun ScheduleRow(
         times.isEmpty() -> "No reminder times"
         else -> times.joinToString(", ") { Formatting.time(context, it) }
     }
-    ListItem(
+    StockListItem(
+        headline = item.schedule.name,
         modifier = Modifier.clickable(onClick = onClick),
-        headlineContent = { Text(item.schedule.name) },
-        supportingContent = { Text("${Formatting.daysSummary(item.schedule.days)} · $timing") },
+        supportingText = "${Formatting.daysSummary(item.schedule.days)} · $timing",
         // HOME-010 invariant: toggling reschedules at once (SchedulesViewModel).
-        trailingContent = { Switch(checked = item.schedule.enabled, onCheckedChange = onToggle) },
+        trailingContent = {
+            Toggle(
+                checked = item.schedule.enabled,
+                onCheckedChange = onToggle,
+                contentDescription = "${item.schedule.name} enabled",
+            )
+        },
     )
 }
