@@ -42,7 +42,7 @@ same ring, built and drawn by the same code in the app's theme colours (HOME-006
 ### Colour
 
 - **WIDGET-008** The widget follows the system light/dark mode. Where the phone supports
-  dynamic colour (Android 12 and later, the same test as the app's theme) it uses the
+  dynamic colour (Android 12 and later) it uses the
   wallpaper colours, with the roles Material 3's dynamic schemes use:
 
   | Part | Role | Light | Dark |
@@ -67,7 +67,8 @@ same ring, built and drawn by the same code in the app's theme colours (HOME-006
 
   **Invariant — The fixed mockup colours are used only when dynamic colour is unavailable, and
   the centre icon always uses the launcher icon's colours.** The choice between dynamic and
-  fixed is made in one place, by the same Android-version test as the app's theme. Apart from
+  fixed is made in one place, by an Android-version test. The app itself has no dynamic colour
+  (HOME-013); the widget, which draws outside the app, keeps its own palette. Apart from
   the figure and its mat, which take the launcher icon's colours from one shared definition
   whatever that choice, no part of the widget mixes the two.
 

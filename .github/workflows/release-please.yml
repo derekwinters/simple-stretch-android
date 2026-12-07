@@ -42,6 +42,8 @@ on:
 permissions:
   contents: write
   pull-requests: write
+  # coldfront-ui, from GitHub Packages, for build-and-attach (issue #111).
+  packages: read
 
 jobs:
   release-please:
@@ -158,6 +160,8 @@ jobs:
       # key. Both are built here, while the decoded keystore exists.
       - name: Build the signed release APK and AAB
         env:
+          # coldfront-ui comes from GitHub Packages, which needs a token even to read (issue #111).
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_ALIAS_PASSWORD: ${{ secrets.ANDROID_KEY_ALIAS_PASSWORD }}
@@ -303,6 +307,8 @@ jobs:
       contents: read
       pull-requests: read
       statuses: write
+      # coldfront-ui, from GitHub Packages (issue #111).
+      packages: read
     env:
       # release-please's branch for this repository's single component.
       RELEASE_PR_BRANCH: release-please--branches--main--components--simple-stretch-android
@@ -375,6 +381,9 @@ jobs:
 
       - name: Assemble the release PR's debug APK
         if: steps.pr.outputs.found == 'true'
+        env:
+          # coldfront-ui comes from GitHub Packages, which needs a token even to read (issue #111).
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: ./gradlew assembleDebug
 
       # No --exclude-tag: the release PR's own tag does not exist until it is merged.

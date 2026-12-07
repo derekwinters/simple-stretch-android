@@ -23,11 +23,11 @@
   `removeGoal`, in one transaction. Repeated taps on the same day update today's row in place
   and never leave one-day history rows; the screen never writes goal history of its own.
 
-  **Invariant — The goals screen uses only the theme's colour roles.** A stepper with a goal
-  uses `primaryContainer` / `onPrimaryContainer` (as the "New schedule" button); a stepper at 0
-  uses `surfaceContainerHighest`, with − in the disabled content colour. The ✓ and "New
-  stretch…" use `primary` (as Home's "Skip today" text button). There are no `Color(…)`
-  literals, so the screen follows dynamic colour and dark mode like the rest of the app.
+  **Invariant — The goals screen uses only the theme's colour roles.** The stepper is
+  coldfront-ui's `CountStepper` over 0 to 20 (HOME-013), in the library's own colours, with −
+  shown disabled at 0 and + at 20; a change of count it reports is mapped back to the one tap
+  (+ or −) it came from, and that tap is planned as before. The ✓ is in `accent`. There are no
+  `Color(…)` literals, so the screen follows dark mode like the rest of the app.
 - **GOAL-003** A goal's progress on a day is the number of completions of its stretch (SESS-004)
   whose time falls within that local calendar day, from midnight inclusive to the next midnight
   exclusive. A goal is met when progress is at or above the count; progress above the count is
@@ -101,8 +101,10 @@
       today's progress; it is pure and unit tested (GOAL-002).
 - [x] Each stepper tap calls exactly one repository `setGoal` / `removeGoal`; same-day taps
       leave one current row and no history rows (GOAL-002 invariant, GOAL-009).
-- [x] `GoalsScreen.kt` has no `Color(` literal; its colours are the `MaterialTheme.colorScheme`
-      roles named in GOAL-002.
+- [x] `GoalsScreen.kt` has no `Color(` literal; its colours are coldfront-ui's roles named in
+      GOAL-002 (HOME-013).
+- [x] `GoalStepper.tapFor` maps the count a `CountStepper` reports back to the + or − tap, and
+      to no tap for the same count; it is pure and unit tested (GOAL-002).
 - [ ] Instrumented migration tests (1→2, 2→3) with `MigrationTestHelper` (need an emulator
       and the committed `1.json` / `2.json` schemas).
 - [x] Store listing reviewed: every claim in `docs/store/listing.md` that cites this page is

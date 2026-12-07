@@ -18,6 +18,8 @@ on:
 
 permissions:
   contents: read
+  # coldfront-ui, from GitHub Packages (issue #111).
+  packages: read
 
 jobs:
   build:
@@ -93,6 +95,9 @@ jobs:
       # locally. The new images then arrive in the PR by a person's push, which runs this workflow
       # to verify them.
       - name: Run the unit tests and verify the store screenshots
+        env:
+          # coldfront-ui comes from GitHub Packages, which needs a token even to read (issue #111).
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: ./gradlew testReleaseUnitTest verifyRoborazziDebug --stacktrace
 
       # On a failure (a test or the verify), the rendered (_actual) and diff (_compare) images, so a reviewer can
@@ -109,6 +114,9 @@ jobs:
       # buildSrc is a build of its own, and ./gradlew test does not run its tests: the
       # version-code formula that derives versionCode from VERSION_NAME (docs/adr/0003).
       - name: Run the version-code formula tests
+        env:
+          # coldfront-ui comes from GitHub Packages, which needs a token even to read (issue #111).
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: ./gradlew -p buildSrc test --stacktrace
 
       # Room exports its schema to app/schemas/ during the build; upload it so a schema change
@@ -123,6 +131,9 @@ jobs:
           retention-days: 3
 
       - name: Assemble the debug APK
+        env:
+          # coldfront-ui comes from GitHub Packages, which needs a token even to read (issue #111).
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: ./gradlew assembleDebug
 
       # Issue #42 invariant: the application ID is exactly
@@ -218,6 +229,8 @@ jobs:
       - name: Build the release-signed APK and AAB
         if: steps.signing.outputs.available == 'true'
         env:
+          # coldfront-ui comes from GitHub Packages, which needs a token even to read (issue #111).
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_ALIAS_PASSWORD: ${{ secrets.ANDROID_KEY_ALIAS_PASSWORD }}

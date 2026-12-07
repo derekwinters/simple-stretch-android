@@ -176,6 +176,9 @@ dependencies {
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.ui.graphics)
     implementation(libs.androidx.compose.ui.tooling.preview)
+    // The app's theme and its components (issue #111). Material 3 stays while any screen still
+    // uses a Material widget the library has no component for.
+    implementation(libs.coldfront.ui)
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.compose.material.icons.core)
     implementation(libs.androidx.navigation.compose)
